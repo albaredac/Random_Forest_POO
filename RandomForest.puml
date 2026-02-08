@@ -1,0 +1,160 @@
+(Falta la part del criterion, entropy i gini)
+@startuml
+'https://plantuml.com/sequence-diagram
+
+skinparam classAttributeIconSize 0
+
+
+abstract class RandomForest{
+    - num_trees: int
+    - max_depth: int
+    - min_size_split: int
+    - ratio_samples: float
+    - ratio_features: float
+    - criterion: String
+    - makeTree: makeTree
+
+    + fit ( X: float [] [], y: float[] )
+    - _make_node (dataset, depth): Parent
+    - _make_parent (dataset, depth): Parent
+    + predict ( X: float [] [] ): int[]
+    + print_trees()
+    + feature_importance(num_features: int): int[]
+    + {abstract} calculate_impurity(left_dataset, right_dataset)
+    - {abstract} _make_leaf (dataset)
+}
+
+class RandomForestClassifier{
+    + calculate_impurity(left_dataset: Dataset, right_Dataset: Dataset): float[]
+    - _make_leaf(dataset: Dataset): Leaf
+}
+
+class RandomForestRegressor{
+    + calculate_impurity(left_dataset: Dataset, right_Dataset: Dataset): float[]
+    - _make_leaf(dataset: Dataset): Leaf
+}
+
+
+abstract class Node{
+    + {abstract} predict(x: int)
+    + {abstract} accept_visitor(visitor: Visitor)
+}
+
+class Leaf {
+    - label=c : int
+
+    + predict ( x: float [] ): int
+    + accept_visitor(visitor: Visitor)
+}
+
+class Parent {
+    - feature_index = k: int
+    - threshold = v: float
+    - depth : int
+
+    + predict ( x: float [] ): int
+    + accept_visitor(visitor: Visitor)
+}
+
+
+class Dataset {
+    - X : float [] []
+    - y : float []
+    - num_samples: int
+    - num_features: int
+
+    + select_samples (ratio_samples): Dataset
+    + divide (feature_position, threshold): left_Dataset, right_Dataset
+    + majority_class (): int
+    + all_samples_same_class (): bool
+    + calculate_criterion (criterion): float
+    + calculate_impurity (feature_index, threshold, criterion) : float
+}
+
+
+abstract class TreeVisitor{
+    + visit_parent(parent: Parent)
+    + visit_leaf(leaf: Leaf)
+}
+
+class PrintVisitor{
+    - depth: int
+
+    + visit_parent(parent: Parent)
+    + visit_leaf(leaf: Leaf)
+}
+
+class FeatureImportanceVisitor{
+    - occurences: int[]
+
+    + visit_parent(parent: Parent)
+    + visit_leaf()
+}
+
+
+class makeTree{
+    + {abstract} make_decisions_trees(dataset: Dataset, rf: RandomForest)
+}
+
+class Lineal{
+    + make_decisions_trees(dataset: Dataset, rf: RandomForest)
+}
+
+class Multiprocessing{
+    + make_decisions_trees(dataset: Dataset, rf: RandomForest)
+}
+
+abstract class Criterion{
+
+}
+
+abstract class Criterion{
+    + {abstract} calculate_criterion(dataset: Dataset): float
+    + calculate_pc(dataset: Dataset, classes: String): float
+}
+
+class Gini{
+    + calculate_criterion(dataset: Dataset): float
+}
+
+class Entropy{
+    + calculate_criterion(dataset: Dataset): float
+}
+
+class MSE{
+    + calculate_pc(dataset: Dataset):
+    + calculate_criterion(dataset: Dataset): float
+}
+
+class CrossValidation{
+    - num_samples: int
+    - num_folds: int
+    - folds: int[][]
+
+    - _make_folds()
+    + next_fold(): int[], int[]
+}
+
+
+RandomForest *-> "1..*" Node : -decisionTrees
+RandomForest *---> "1" makeTree: -makeTree
+RandomForest *--> "1" Criterion: -criterion
+RandomForest *---> "1..*" Dataset
+RandomForest *---> "2" TreeVisitor
+RandomForest ^-- RandomForestClassifier
+RandomForest ^-- RandomForestRegressor
+Node ^-- Leaf
+Node ^-- Parent
+Parent *-->  "1" Node : left
+Parent *-->  "1" Node : right
+TreeVisitor ^--PrintVisitor
+TreeVisitor ^--FeatureImportanceVisitor
+makeTree ^-- Lineal
+makeTree ^-- Multiprocessing
+Criterion ^-- Gini
+Criterion ^-- Entropy
+Criterion ^-- MSE
+
+
+@enduml
+
